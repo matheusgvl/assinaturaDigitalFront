@@ -12,7 +12,8 @@ const ok = <T,>(data: T) => ({ data } as AxiosResponse<T>);
 const alerts: SecurityAlert[] = [
   { id: 'a1', type: 'new_ip', createdAt: '2026-11-26T10:00:00Z', ip: '189.44.12.7', device: 'Firefox em Windows', read: false },
   { id: 'a2', type: 'password_changed', createdAt: '2026-11-25T10:00:00Z', read: true },
-  { id: 'a3', type: 'session_hijack_suspected', createdAt: '2026-11-24T10:00:00Z', read: false },
+  { id: 'a3', type: 'webauthn_counter_suspicious', createdAt: '2026-11-24T10:00:00Z', read: false },
+  { id: 'a4', type: 'session_hijack_suspected', createdAt: '2026-11-23T10:00:00Z', read: true },
 ];
 const renderPage = (totpEnabled = true) => {
   vi.spyOn(authService, 'me').mockResolvedValue(ok({ id: '1', name: 'Ana', email: 'a@example.com', totpEnabled }));
@@ -26,6 +27,7 @@ test('highlights unread alerts and marks them as read', async () => {
   const mark = vi.spyOn(accountService, 'markAlertsRead').mockResolvedValue(ok(undefined));
   renderPage();
   expect(await screen.findByText('Acesso de um novo endereço IP')).toBeTruthy();
+  expect(screen.getByText('Contador de segurança da passkey recusado')).toBeTruthy();
   expect(screen.getByText('2 novos')).toBeTruthy();
   expect(screen.getByText('Acesso de um novo endereço IP').closest('li')?.className).toContain('alert-unread');
   expect(screen.getByText('Senha alterada').closest('li')?.className).not.toContain('alert-unread');

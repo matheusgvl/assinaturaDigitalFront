@@ -11,6 +11,8 @@ const titles: Record<string, string> = {
   totp_enabled: 'Verificação em duas etapas ativada',
   totp_disabled: 'Verificação em duas etapas desativada',
   invalid_totp: 'Códigos de verificação inválidos',
+  // O servidor nunca envia contador ou material WebAuthn; só o aviso seguro.
+  webauthn_counter_suspicious: 'Contador de segurança da passkey recusado',
 };
 
 const formatDate = (iso: string) => (Number.isNaN(Date.parse(iso)) ? '—' : new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }));
