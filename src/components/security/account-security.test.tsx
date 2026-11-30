@@ -12,7 +12,8 @@ const ok = <T,>(data: T) => ({ data } as AxiosResponse<T>);
 const alerts: SecurityAlert[] = [
   { id: 'a1', type: 'new_ip', createdAt: '2026-11-26T10:00:00Z', ip: '189.44.12.7', device: 'Firefox em Windows', read: false },
   { id: 'a2', type: 'password_changed', createdAt: '2026-11-25T10:00:00Z', read: true },
-  { id: 'a3', type: 'session_hijack_suspected', createdAt: '2026-11-24T10:00:00Z', read: false },
+  { id: 'a3', type: 'webauthn_counter_suspicious', createdAt: '2026-11-24T10:00:00Z', read: false },
+  { id: 'a4', type: 'session_hijack_suspected', createdAt: '2026-11-23T10:00:00Z', read: true },
 ];
 const renderPage = (totpEnabled = true) => {
   vi.spyOn(authService, 'me').mockResolvedValue(ok({ id: '1', name: 'Ana', email: 'a@example.com', totpEnabled }));
@@ -26,6 +27,7 @@ test('highlights unread alerts and marks them as read', async () => {
   const mark = vi.spyOn(accountService, 'markAlertsRead').mockResolvedValue(ok(undefined));
   renderPage();
   expect(await screen.findByText('Acesso de um novo endereço IP')).toBeTruthy();
+  expect(screen.getByText('Contador de segurança da passkey recusado')).toBeTruthy();
   expect(screen.getByText('2 novos')).toBeTruthy();
   expect(screen.getByText('Acesso de um novo endereço IP').closest('li')?.className).toContain('alert-unread');
   expect(screen.getByText('Senha alterada').closest('li')?.className).not.toContain('alert-unread');
@@ -72,7 +74,7 @@ test('reports a wrong current password without details', async () => {
   expect(document.body.textContent).not.toContain('hash mismatch');
 });
 
-test('disabling TOTP requires a current code', async () => {
+test('disabling TOTP requires the current password and a current code', async () => {
   const disable = vi.spyOn(accountService, 'disableTotp').mockResolvedValue(ok(undefined));
   renderPage(true);
   const box = await waitFor(() => section(/verificação em duas etapas/i));
@@ -81,8 +83,10 @@ test('disabling TOTP requires a current code', async () => {
   const confirm = within(box).getByRole('button', { name: 'Confirmar desativação' }) as HTMLButtonElement;
   expect(confirm.disabled).toBe(true);
   fireEvent.change(within(box).getByLabelText('Código do aplicativo'), { target: { value: '123456' } });
+  expect(confirm.disabled).toBe(true);
+  fireEvent.change(within(box).getByLabelText('Senha atual'), { target: { value: 'Current-password-1!' } });
   fireEvent.click(confirm);
-  await waitFor(() => expect(disable).toHaveBeenCalledWith({ code: '123456' }));
+  await waitFor(() => expect(disable).toHaveBeenCalledWith({ currentPassword: 'Current-password-1!', code: '123456' }));
 });
 
 test('offers activation when TOTP is inactive', async () => {
